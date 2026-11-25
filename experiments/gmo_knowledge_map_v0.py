@@ -240,6 +240,10 @@ V03D = False
 #:   листа и карте свит по разрезу (`experiments/coarse_facies_channel.py`);
 #:   работает и в варианте А, где своего канала фаций не было.
 V05T = False
+#: Ключ --диафторез-поля (тест 26.11.2026): К13а — расстояние до зоны или её
+#: продолжения под рифеем по минимуму гравитационного и магнитного полей
+#: (`experiments/diaphthorite_field_trace.py`, кандидат), а не только до выхода.
+DIAPH_COL = "diaph_dist_m"
 DIAPH_CH = ROOT / "data/processed/diaphthorite_channel.parquet"
 FACIES_CH = ROOT / "data/processed/coarse_facies_channel.parquet"
 COARSE = "О13а грубообломочные подсвиты (по разрезу)"
@@ -266,7 +270,8 @@ def load() -> pd.DataFrame:
                     for fl in crits.values() for f, _ in fl}
                    - {"nw_align", "mag_deficit", "unc_dist", "unc_fault", "fold_convex", "discord_m",
                       "basement_resid_m",
-                      "lin_dist_m", "edge_gr_m", "edge_mag_m", "diaph_dist_m", "fac_coarse",
+                      "lin_dist_m", "edge_gr_m", "edge_mag_m", "diaph_dist_m", "diaph_trace_dist_m",
+                      "fac_coarse",
                       "crust_dist_m", "dyke_dist_m", "dyke_dens"})
     if V03A:
         feats = sorted(set(feats) | {"pf_gr_tdr", "pf_mag_tdr"})
@@ -690,8 +695,11 @@ def configure(argv: list[str]) -> None:
     # не наблюдается; пробы по рыхлым отбирают в долинах — совпадение с ними
     # ложное).
     global TAG, CLEAN, VARIANT, PRESERVE, V03, SECTION_HOST, V03A, V03B, V03C, V03D, R_K2, R_K4, R_K7
-    global V04, V05T, V06T
+    global V04, V05T, V06T, DIAPH_COL
     argv = list(argv)
+    dpf = "--диафторез-поля" in argv
+    if dpf:
+        DIAPH_COL = "diaph_trace_dist_m"
     if "--v0-6-тест" in argv:
         V06T = True
         argv.append("--v0-5")
@@ -768,7 +776,7 @@ def configure(argv: list[str]) -> None:
             MODEL[link].setdefault(obj, {}).setdefault(crit, []).extend(fl)
     if V05T:
         MODEL["И источник"].setdefault("О6 диафторез", {})[
-            "К13а близость к зоне диафтореза"] = [("diaph_dist_m", ("радиус", 5000.0, 10000.0))]
+            "К13а близость к зоне диафтореза"] = [(DIAPH_COL, ("радиус", 5000.0, 10000.0))]
         # Канал фаций выведен из той же кровли фундамента (карта свит по
         # разрезу + мощности колонки), поэтому это отдельный объект в группе
         # «поверхность» (Ог1а): вместе с несогласием, складками и палеорельефом
@@ -786,7 +794,7 @@ def configure(argv: list[str]) -> None:
     if V04:
         apply_literature()
     if V03A:
-        TAG = ("_v0_6_тест" if V06T else "_v0_5" if V05T else "_v0_4" if V04 else "_v0_3d" if V03D else "_v0_3c" if V03C else "_v0_3b" if V03B
+        TAG = ("_v0_6_тест" if V06T else "_v0_5_dpf" if V05T and dpf else "_v0_5" if V05T else "_v0_4" if V04 else "_v0_3d" if V03D else "_v0_3c" if V03C else "_v0_3b" if V03B
                else "_v0_3a") + ("_b" if b else "")
     elif V03:
         TAG = "_v0_3"

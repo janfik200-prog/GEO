@@ -25,6 +25,13 @@
 
     python -X utf8 -u -m experiments.gmo_v03_stability --вариант-б
     python -X utf8 -u -m experiments.gmo_v03_stability          # ветка А
+    python -X utf8 -u -m experiments.gmo_v03_stability --v0-4 --вариант-б
+
+v0.4 (25.11.2026): параметры из литературы тоже не точные — доли площади
+взяты с других территорий, ранги весов — наша оценка силы доказательств.
+Поэтому для v0.4 добавлены соседние значения: доли площади ×0.5 и ×1.5,
+ранги сжаты к 1 (0.75 → 0.875, 0.5 → 0.75) и растянуты (0.75 → 0.5,
+0.5 → 0.25). Порог тот же.
 """
 from __future__ import annotations
 
@@ -65,9 +72,17 @@ def visibility(df: pd.DataFrame, min_seen: float) -> pd.DataFrame:
     return d.merge(new.drop(columns="linc_dist"), on=["row", "col"], how="left")
 
 
+def _ranks(w: dict, f) -> dict:
+    return {k: f(v) for k, v in w.items()}
+
+
 def build(df: pd.DataFrame, argv: list[str], q=None, spread=None, sigma=None,
-          min_seen=None) -> pd.Series:
+          min_seen=None, area_k=None, rank_f=None) -> pd.Series:
     mod = importlib.reload(km)
+    if area_k is not None:
+        mod.LIT_AREA = {k: min(0.45, v * area_k) for k, v in mod.LIT_AREA.items()}
+    if rank_f is not None:
+        mod.LIT_W_CRIT, mod.LIT_W_OBJ = _ranks(mod.LIT_W_CRIT, rank_f), _ranks(mod.LIT_W_OBJ, rank_f)
     if q is not None:
         mod.Q_CORE = q
     if spread is not None:
@@ -84,7 +99,8 @@ def build(df: pd.DataFrame, argv: list[str], q=None, spread=None, sigma=None,
 
 
 def main() -> None:
-    argv = ["--v0-3c"] + (["--вариант-б"] if "--вариант-б" in sys.argv else [])
+    v04 = "--v0-4" in sys.argv
+    argv = ["--v0-4" if v04 else "--v0-3c"] + (["--вариант-б"] if "--вариант-б" in sys.argv else [])
     importlib.reload(km).configure(argv)
     df = km.load()
     base = build(df, argv)
@@ -96,7 +112,11 @@ def main() -> None:
                      ("сглаживание складок 1 км", {"sigma": 1000.0}),
                      ("сглаживание складок 4 км", {"sigma": 4000.0}),
                      ("видимость линий 2.5 %", {"min_seen": 0.025}),
-                     ("видимость линий 10 %", {"min_seen": 0.10})]:
+                     ("видимость линий 10 %", {"min_seen": 0.10})] + ([
+                     ("доли площади ×0.5", {"area_k": 0.5}), ("доли площади ×1.5", {"area_k": 1.5}),
+                     ("ранги сжаты к 1", {"rank_f": lambda v: 1 - (1 - v) / 2}),
+                     ("ранги растянуты", {"rank_f": lambda v: max(0.25, 1 - (1 - v) * 2)})]
+                     if v04 else []):
         it = build(df, argv, **kw)
         r = it.rank(pct=True)
         rho = spearmanr(it, base, nan_policy="omit").statistic
@@ -106,10 +126,10 @@ def main() -> None:
                      "устойчиво": "да" if rho >= RHO_MIN and share >= TOP_MIN else "нет"})
         print(rows[-1], flush=True)
     t = pd.DataFrame(rows)
-    print(f"\nВетка {'Б' if len(argv) > 1 else 'А'}, база v0.3c (доля 25 %, спад ×2, сглаживание 2 км, видимость 5 %); "
+    print(f"\nВетка {'Б' if len(argv) > 1 else 'А'}, база {argv[0][2:]} (доля 25 %, спад ×2, сглаживание 2 км, видимость 5 %); "
           f"порог: ρ ≥ {RHO_MIN}, верх ≥ {TOP_MIN:.0%}")
     print(t.to_string(index=False))
-    out = ROOT / f"data/processed/v03_stability{'_b' if len(argv) > 1 else ''}.csv"
+    out = ROOT / f"data/processed/{'v04' if v04 else 'v03'}_stability{'_b' if len(argv) > 1 else ''}.csv"
     t.to_csv(out, index=False, encoding="utf-8-sig")
     print(f"Таблица: {out}")
 

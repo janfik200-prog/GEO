@@ -206,6 +206,15 @@ EDGE = "О1п кромки потенциальных полей"
 #:   поверхности остаются в звене «сохранность»: оно фильтр и в итог не
 #:   входит.
 V03C = False
+#: v0.4 (ключ --v0-4, на основе v0.3c): параметры критериев по литературе из
+#: базы знаний (25.11.2026). `AREA` — доля площади буфера максимального
+#: контраста в статье, по критерию; `W_CRIT` — вес критерия внутри объекта,
+#: `W_OBJ` — вес объекта внутри звена (ранги 1 / 0.75 / 0.5). Звенья между
+#: собой равны: по литературе минеральных систем обязательны все.
+V04 = False
+AREA: dict = {}
+W_CRIT: dict = {}
+W_OBJ: dict = {}
 #: v0.3d (ключ --v0-3d, 23.11.2026) — v0.3c плюс то, что модель заполнила сама:
 #: * О8 палеорельеф, К20 (М/II): кровля фундамента из карты свит — это рельеф
 #:   перед отложением рифея. Г6 доказала лишь, что современный рельеф его не
@@ -331,6 +340,17 @@ def unconformity(cells: pd.DataFrame) -> pd.DataFrame:
 
 
 def membership(s: pd.Series, how) -> pd.Series:
+    if isinstance(how, tuple) and how[0] == "площадь":
+        # v0.4: радиус переносится из литературы долей площади: в статье буфер
+        # максимального контраста занимает долю `a` площади — у нас полная мера
+        # там, где расстояние в пределах той же доли листа, спад до нуля к доле 2a.
+        # Для канала «больше — лучше» (третий элемент «↑») — верхняя доля `a`.
+        a = how[1]
+        if len(how) > 2 and how[2] == "↑":
+            s = -s
+        core = float(s.quantile(a))
+        far = float(s.quantile(min(0.95, 2 * a)))
+        how = ("радиус", core, max(far, core + 1.0))
     if isinstance(how, tuple) and how[0] == "квантиль":
         # не меньше ячейки: у магнитного поля смена знака тилта — больше чем в
         # четверти ячеек, и квантиль даёт 0
@@ -366,10 +386,15 @@ def link_scores(df: pd.DataFrame, skip_fault: set[str],
             if link in skip.get(obj, ()):
                 continue
             # Ог1: К6 несёт разломную зону — только там, где она отдана этому звену
-            crit_vals = [pd.concat([membership(df[f], h) for f, h in fl], axis=1).mean(axis=1)
-                         for c, fl in crits.items()
-                         if not (c.startswith("К6") and link in skip[FAULT])]
-            obj_vals[obj] = pd.concat(crit_vals, axis=1).mean(axis=1)
+            names = [c for c in crits if not (c.startswith("К6") and link in skip[FAULT])]
+            crit_vals = [pd.concat([membership(df[f], h) for f, h in crits[c]], axis=1).mean(axis=1)
+                         for c in names]
+            w = np.array([W_CRIT.get(c.split()[0], 1.0) for c in names])
+            cv = pd.concat(crit_vals, axis=1)
+            # взвешенное среднее по наблюдённым критериям (v0.4; без весов — обычное)
+            num = (cv * w).sum(axis=1, min_count=1)
+            den = cv.notna().mul(w).sum(axis=1).replace(0, np.nan)
+            obj_vals[obj] = (num / den) * W_OBJ.get(obj, 1.0)
         if obj_vals:
             t = pd.DataFrame(obj_vals)
             scores[link] = t.max(axis=1)
@@ -564,6 +589,70 @@ def draw(m: pd.DataFrame) -> None:
     print(f"\nКарта: {out}")
 
 
+# v0.4: параметры по литературе (заполняются по полным текстам из базы знаний;
+# каждое число — с дословной цитатой в базе данных, ответы ВНИГНИ их заменят).
+# Выписки — scratchpad kbtexts/params_full.json (85 записей, 13 статей), сводка
+# в «Параметры-критериев-по-литературе-черновик.md», разд. v0.4.
+# Доля площади буфера максимального контраста: код критерия → доля 0..1.
+LIT_AREA: dict[str, float] = {
+    # Дезеадо (Palomera 2015, табл. 4): разломы 0–2 км — 35 % месторождений
+    # на 10.1 % площади; Carranza 2005, ССЗ 0–2 км — 39.6 % на 9.5 %
+    "К2": 0.10,
+    # Дезеадо (Palomera 2015, табл. 5): плотность линеаментов, процентили
+    # 60–100 — 88 % месторождений на 40 % площади, C 2.42, Stud(C) 3.22
+    "К3": 0.40,
+    # Восточный Куньлунь (He 2010, разд. 4.1.2): граниты 4 км — 26 %
+    # месторождений на 6 % площади, Stud(C) > 3 (Абитиби — связи нет)
+    "К9": 0.06,
+    # Дезеадо (Palomera 2015): благоприятная литология — 78 % на 36.6 %
+    "К25": 0.37,
+    # К1, К4, К7, К19, К26: доли площади в литературе нет — свой квантиль v0.3b
+}
+# Ранг: 1 — связь с золотом подтверждена числами, 0.75 — качественно или
+# слабее соседнего, 0.5 — противоречиво или не найдено. Вес критерия — внутри
+# объекта (взвешенное среднее), вес объекта — множитель перед «или» в звене.
+LIT_W_CRIT: dict[str, float] = {
+    "К5": 1.0, "К3": 0.75,      # простирание решает (Rabeau 2009; Carranza 2005)
+    "К9": 0.75, "К10": 0.5, "К11": 0.5,   # интрузии: Куньлунь да, Абитиби нет
+    "К15": 1.0, "К16": 0.75, "К17": 0.5, "К14": 0.75,  # He 2010: OH сильнее Fe
+    "К7": 1.0, "К6": 0.75,
+}
+LIT_W_OBJ: dict[str, float] = {
+    FAULT: 1.0,                 # Rabeau: разломы 0.5 > узлы 0.25; Минаев: 76 % в 10 км
+    "О1п кромки потенциальных полей": 0.75,   # только косвенно (Harris: плотность)
+    "О4 интрузии": 0.5,         # противоречиво; на Анабаре золото вдали от массива
+    "О6 диафторез": 0.75,       # только качественно (Олондо)
+    "О7 реактивация и выщелачивание": 1.0,
+    "О2 региональное несогласие": 0.75,       # Гетан, палеоплацеры — качественно
+    "О9 складки": 0.75,
+    "О13 грубообломочные фации": 1.0,         # Palomera: литология сильнее всех
+    "О14 впадины": 0.75,        # Garayp: рифы по руслам — качественно
+    "О10 коры выветривания": 0.5,             # связи с золотом в статьях нет
+}
+
+
+def _area_how(how, a: float):
+    """Канал расстояния или «больше — лучше» → функция по доле площади; прочие
+    («доля», «◇») остаются как есть."""
+    if how == "↑":
+        return ("площадь", a, "↑")
+    if how == "↓" or (isinstance(how, tuple) and how[0] in ("квантиль", "радиус")):
+        return ("площадь", a)
+    return how
+
+
+def apply_literature() -> None:
+    AREA.update(LIT_AREA)
+    W_CRIT.update(LIT_W_CRIT)
+    W_OBJ.update(LIT_W_OBJ)
+    for objs in MODEL.values():
+        for crits in objs.values():
+            for c, chans in crits.items():
+                a = AREA.get(c.split()[0])
+                if a is not None:
+                    crits[c] = [(f, _area_how(h, a)) for f, h in chans]
+
+
 def configure(argv: list[str]) -> None:
     """Версия карты по ключам: флаги и правки MODEL (без расчёта)."""
     # Ключ --без-долин: v0.1 без dist_dnara. В v0 он вёл звено «место
@@ -571,7 +660,12 @@ def configure(argv: list[str]) -> None:
     # не наблюдается; пробы по рыхлым отбирают в долинах — совпадение с ними
     # ложное).
     global TAG, CLEAN, VARIANT, PRESERVE, V03, SECTION_HOST, V03A, V03B, V03C, V03D, R_K2, R_K4, R_K7
+    global V04
     argv = list(argv)
+    if "--v0-4" in argv:
+        # v0.4 = v0.3c + радиусы долей площади и веса рангами по литературе
+        V04 = True
+        argv.append("--v0-3c")
     if "--v0-3d" in argv:
         V03D = True
         argv.append("--v0-3c")
@@ -636,8 +730,11 @@ def configure(argv: list[str]) -> None:
     if b:
         for (link, obj, crit), fl in FORMULA.items():
             MODEL[link].setdefault(obj, {}).setdefault(crit, []).extend(fl)
+    if V04:
+        apply_literature()
     if V03A:
-        TAG = ("_v0_3d" if V03D else "_v0_3c" if V03C else "_v0_3b" if V03B else "_v0_3a") + ("_b" if b else "")
+        TAG = ("_v0_4" if V04 else "_v0_3d" if V03D else "_v0_3c" if V03C else "_v0_3b" if V03B
+               else "_v0_3a") + ("_b" if b else "")
     elif V03:
         TAG = "_v0_3"
     elif PRESERVE:

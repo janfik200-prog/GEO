@@ -140,6 +140,13 @@ BOUNDARY = ["фундамент / ильинская", "il₁ / il₂", "иль�
 SUBUNIT = ["il₁", "il₂", "br₁", "br₂", "br₃", "lb", "ul", "kt"]
 COLUMN = np.array([(70, 98), (60, 110), (140, 193), (120, 130), (150, 160),
                    (90, 160), (65, 80), (310, 320)], dtype=float)
+#: Мощности по разрезам А–Б и В–Г того же листа (медианы по 115 точкам,
+#: `experiments/digitize_sections.py`, 26.11.2026), ±5 м. С пределами колонки
+#: подгонка упиралась в нижние значения, и в глубине модель была мельче разрезов
+#: на 40–80 м (скв. 3: кровля ильинской на 42 м выше). Решение руководителя
+#: 26.11: пересобрать на мощностях по разрезам. Котуйканская — по колонке.
+SECTION_THICK = np.array([95, 75, 185, 130, 160, 160, 80, 315], dtype=float)
+COLUMN_FIT = np.c_[SECTION_THICK - 5, SECTION_THICK + 5]
 FREE = np.array([(5.0, 600.0)] * 8)
 #: Свиты списка ВНИГНИ: ключ -> (название, нижняя граница, верхняя граница).
 SV = {"il": ("ильинская", 0, 2), "br": ("бурдурская", 2, 5), "lb": ("лабастахская", 5, 6),
@@ -787,13 +794,13 @@ def main() -> None:
     checks: dict = {"ячеек": int(len(pr)), "точек контактов": int(len(con))}
 
     # --- плоскость, затем сплайны; выбор по проверке с исключением блоков ---
-    plane = Model(dem.shape, 0, 0.0, COLUMN).fit(dem, pr, pc, pl, con)
+    plane = Model(dem.shape, 0, 0.0, COLUMN_FIT).fit(dem, pr, pc, pl, con)
     rows, best = [], None
     for label, nk, lam in [("плоскость", 0, 0.0), ("сплайн 2 узла", 2, 10.0),
                            ("сплайн 4 узла", 4, 10.0), ("сплайн 6 узлов", 6, 10.0),
                            ("сплайн 8 узлов", 8, 10.0), ("сплайн 8 узлов, жёстче", 8, 100.0),
                            ("сплайн 10 узлов", 10, 10.0)]:
-        make = lambda nk=nk, lam=lam: Model(dem.shape, nk, lam, COLUMN)  # noqa: E731
+        make = lambda nk=nk, lam=lam: Model(dem.shape, nk, lam, COLUMN_FIT)  # noqa: E731
         m = make().fit(dem, pr, pc, pl, con, start=plane if nk else None)
         s = score(m, dem, pr, pc, pl, con)
         cv = cross_validate(make, dem, pr, pc, pl, con, plane if nk else None)

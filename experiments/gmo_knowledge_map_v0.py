@@ -228,8 +228,9 @@ W_OBJ: dict = {}
 #: Кварцевые жилы по индексам ASTER TIR не добавлены: `astir_qi/ci` проверены
 #: 06.08.2026 (src/aster_tir.py) — повторяют растительность и уклон, геологии нет.
 V03D = False
-#: v0.5-тест (ключ --v0-5-тест, 26.11.2026) — v0.4 плюс два своих канала со
-#: сканов ГГК-200, для проверки до решения руководителя:
+#: v0.5 (ключ --v0-5, 26.11.2026) — v0.4 плюс два своих канала со сканов
+#: ГГК-200. Решение руководителя 26.11: для ветки А — рабочая версия; для
+#: ветки Б рабочей остаётся v0.4, v0.5.б — тестовая.
 #: * О6 диафторез, К13а «близость к зоне диафтореза» — расстояние до полигонов
 #:   PR1vl (повторно метаморфизованные породы Котуйкан-Монхолинской зоны) на
 #:   южном листе R-48-XVII,XVIII (`experiments/digitize_diaphthorites.py`);
@@ -680,7 +681,7 @@ def configure(argv: list[str]) -> None:
     global TAG, CLEAN, VARIANT, PRESERVE, V03, SECTION_HOST, V03A, V03B, V03C, V03D, R_K2, R_K4, R_K7
     global V04, V05T
     argv = list(argv)
-    if "--v0-5-тест" in argv:
+    if "--v0-5" in argv or "--v0-5-тест" in argv:
         V05T = True
         argv.append("--v0-4")
     if "--v0-4" in argv:
@@ -765,7 +766,7 @@ def configure(argv: list[str]) -> None:
     if V04:
         apply_literature()
     if V03A:
-        TAG = ("_v0_5_тест" if V05T else "_v0_4" if V04 else "_v0_3d" if V03D else "_v0_3c" if V03C else "_v0_3b" if V03B
+        TAG = ("_v0_5" if V05T else "_v0_4" if V04 else "_v0_3d" if V03D else "_v0_3c" if V03C else "_v0_3b" if V03B
                else "_v0_3a") + ("_b" if b else "")
     elif V03:
         TAG = "_v0_3"

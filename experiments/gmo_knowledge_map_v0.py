@@ -228,6 +228,20 @@ W_OBJ: dict = {}
 #: Кварцевые жилы по индексам ASTER TIR не добавлены: `astir_qi/ci` проверены
 #: 06.08.2026 (src/aster_tir.py) — повторяют растительность и уклон, геологии нет.
 V03D = False
+#: v0.5-тест (ключ --v0-5-тест, 26.11.2026) — v0.4 плюс два своих канала со
+#: сканов ГГК-200, для проверки до решения руководителя:
+#: * О6 диафторез, К13а «близость к зоне диафтореза» — расстояние до полигонов
+#:   PR1vl (повторно метаморфизованные породы Котуйкан-Монхолинской зоны) на
+#:   южном листе R-48-XVII,XVIII (`experiments/digitize_diaphthorites.py`);
+#:   полная мера до 5 км, ноль с 10 км — зоны влияния 10 км (Минаев 2026:
+#:   25 из 33 точек золота Анабара); вес О6 — 1 (записка R-48, с. 254, 318);
+#: * О13 фации, К25а «грубообломочная подсвита у поверхности» — по колонке
+#:   листа и карте свит по разрезу (`experiments/coarse_facies_channel.py`);
+#:   работает и в варианте А, где своего канала фаций не было.
+V05T = False
+DIAPH_CH = ROOT / "data/processed/diaphthorite_channel.parquet"
+FACIES_CH = ROOT / "data/processed/coarse_facies_channel.parquet"
+COARSE = "О13а грубообломочные подсвиты (по разрезу)"
 PALEO = "О8 палеорельеф"
 LOCAL_UNC = "О3 локальные несогласия (кандидат)"
 LBG = ROOT / "data/processed/lineament_bg.parquet"
@@ -244,7 +258,7 @@ def load() -> pd.DataFrame:
                     for fl in crits.values() for f, _ in fl}
                    - {"nw_align", "mag_deficit", "unc_dist", "unc_fault", "fold_convex", "discord_m",
                       "basement_resid_m",
-                      "lin_dist_m", "edge_gr_m", "edge_mag_m"})
+                      "lin_dist_m", "edge_gr_m", "edge_mag_m", "diaph_dist_m", "fac_coarse"})
     if V03A:
         feats = sorted(set(feats) | {"pf_gr_tdr", "pf_mag_tdr"})
     if V03:
@@ -285,6 +299,10 @@ def load() -> pd.DataFrame:
                 df[out] = edge_distance(df, c)
             df["unc_fault"] = membership(df.unc_dist, R_K7) * membership(df.lin_dist_m, R_K2)
     df["nw_align"] = df.lin_dir_sin
+    if V05T:
+        df = df.merge(pd.read_parquet(DIAPH_CH), on=["row", "col"], how="left")
+        df = df.merge(pd.read_parquet(FACIES_CH, columns=["row", "col", "fac_coarse"]),
+                      on=["row", "col"], how="left")
     if V03:
         # К14: дефицит только внутри магнитоактивного блока (медиана — по листу)
         act = df.pf_mag_up10 > df.pf_mag_up10.median()
@@ -467,7 +485,7 @@ def build(df: pd.DataFrame) -> pd.DataFrame:
     # фундамента (несогласие + складки) как одна поверхность.
     groups = {"разлом": {FAULT}, "несогласие": {UNC}}
     if V03C:
-        groups = {"разлом": {FAULT}, "кромки": {EDGE}, "поверхность": {UNC, FOLDS, PALEO}}
+        groups = {"разлом": {FAULT}, "кромки": {EDGE}, "поверхность": {UNC, FOLDS, PALEO, COARSE}}
     opts = {}
     for gname, objs in groups.items():
         links = [l for l, o in MODEL.items() if objs & set(o)]
@@ -660,8 +678,11 @@ def configure(argv: list[str]) -> None:
     # не наблюдается; пробы по рыхлым отбирают в долинах — совпадение с ними
     # ложное).
     global TAG, CLEAN, VARIANT, PRESERVE, V03, SECTION_HOST, V03A, V03B, V03C, V03D, R_K2, R_K4, R_K7
-    global V04
+    global V04, V05T
     argv = list(argv)
+    if "--v0-5-тест" in argv:
+        V05T = True
+        argv.append("--v0-4")
     if "--v0-4" in argv:
         # v0.4 = v0.3c + радиусы долей площади и веса рангами по литературе
         V04 = True
@@ -730,10 +751,21 @@ def configure(argv: list[str]) -> None:
     if b:
         for (link, obj, crit), fl in FORMULA.items():
             MODEL[link].setdefault(obj, {}).setdefault(crit, []).extend(fl)
+    if V05T:
+        MODEL["И источник"].setdefault("О6 диафторез", {})[
+            "К13а близость к зоне диафтореза"] = [("diaph_dist_m", ("радиус", 5000.0, 10000.0))]
+        # Канал фаций выведен из той же кровли фундамента (карта свит по
+        # разрезу + мощности колонки), поэтому это отдельный объект в группе
+        # «поверхность» (Ог1а): вместе с несогласием, складками и палеорельефом
+        # закрывает одно звено. Слой фаций формулы (О13, вариант Б) — свободен.
+        MODEL["Н место накопления"][COARSE] = {
+            "К25а грубообломочная подсвита у поверхности": [("fac_coarse", "↑")]}
+        LIT_W_OBJ[COARSE] = LIT_W_OBJ.get("О13 грубообломочные фации", 1.0)
+        LIT_W_OBJ["О6 диафторез"] = 1.0
     if V04:
         apply_literature()
     if V03A:
-        TAG = ("_v0_4" if V04 else "_v0_3d" if V03D else "_v0_3c" if V03C else "_v0_3b" if V03B
+        TAG = ("_v0_5_тест" if V05T else "_v0_4" if V04 else "_v0_3d" if V03D else "_v0_3c" if V03C else "_v0_3b" if V03B
                else "_v0_3a") + ("_b" if b else "")
     elif V03:
         TAG = "_v0_3"

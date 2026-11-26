@@ -253,6 +253,11 @@ COARSE = "О13а грубообломочные подсвиты (по разр�
 #: их длины там, где на ГГК-200 коры нет), К9а близость к дайке (доля площади
 #: 6 %, как К9), К10а плотность даек. Дайки на 95 % те же, что в буферах формулы.
 V06T = False
+#: Ключ --разломы-ггк (тест 26.11.2026): разломы, снятые со скана ГГК-200
+#: (`experiments/digitize_faults.py`), — свои каналы О1 в обеих ветках:
+#: К2 близость, К3 плотность, К1 узлы пересечения, К5 доля СЗ-простирания.
+GGK_FAULTS = False
+GF_CH = ROOT / "data/processed/ggk_faults_channels.parquet"
 CRUST_CH = ROOT / "data/processed/crusts_intrusions_channels.parquet"
 PALEO = "О8 палеорельеф"
 LOCAL_UNC = "О3 локальные несогласия (кандидат)"
@@ -272,7 +277,8 @@ def load() -> pd.DataFrame:
                       "basement_resid_m",
                       "lin_dist_m", "edge_gr_m", "edge_mag_m", "diaph_dist_m", "diaph_trace_dist_m",
                       "fac_coarse",
-                      "crust_dist_m", "dyke_dist_m", "dyke_dens"})
+                      "crust_dist_m", "dyke_dist_m", "dyke_dens",
+                      "gf_dist_m", "gf_dens", "gf_node_dist_m", "gf_nw"})
     if V03A:
         feats = sorted(set(feats) | {"pf_gr_tdr", "pf_mag_tdr"})
     if V03:
@@ -313,6 +319,8 @@ def load() -> pd.DataFrame:
                 df[out] = edge_distance(df, c)
             df["unc_fault"] = membership(df.unc_dist, R_K7) * membership(df.lin_dist_m, R_K2)
     df["nw_align"] = df.lin_dir_sin
+    if GGK_FAULTS:
+        df = df.merge(pd.read_parquet(GF_CH), on=["row", "col"], how="left")
     if V06T:
         df = df.merge(pd.read_parquet(CRUST_CH, columns=["row", "col", "crust_dist_m", "dyke_dist_m",
                                                           "dyke_dens"]), on=["row", "col"], how="left")
@@ -695,8 +703,9 @@ def configure(argv: list[str]) -> None:
     # не наблюдается; пробы по рыхлым отбирают в долинах — совпадение с ними
     # ложное).
     global TAG, CLEAN, VARIANT, PRESERVE, V03, SECTION_HOST, V03A, V03B, V03C, V03D, R_K2, R_K4, R_K7
-    global V04, V05T, V06T, DIAPH_COL
+    global V04, V05T, V06T, DIAPH_COL, GGK_FAULTS
     argv = list(argv)
+    GGK_FAULTS = "--разломы-ггк" in argv
     dpf = "--диафторез-поля" in argv
     if dpf:
         DIAPH_COL = "diaph_trace_dist_m"
@@ -791,6 +800,12 @@ def configure(argv: list[str]) -> None:
         o4["К9а близость к дайке (ГГК-200)"] = [("dyke_dist_m", ("площадь", 0.06))]
         o4["К10а плотность даек (ГГК-200)"] = [("dyke_dens", "↑")]
         LIT_W_OBJ["О6 диафторез"] = 1.0
+    if GGK_FAULTS:
+        o1 = {l: MODEL[l][FAULT] for l in MODEL if FAULT in MODEL[l]}
+        o1["И источник"].setdefault("К2 близость к разломной зоне", []).append(("gf_dist_m", "↓"))
+        o1["П путь"].setdefault("К3 раздробленность блока", []).append(("gf_dens", "↑"))
+        o1["П путь"].setdefault("К5 простирание вдоль СЗ", []).append(("gf_nw", "доля"))
+        o1["Н место накопления"].setdefault("К1 узлы пересечения", []).append(("gf_node_dist_m", "↓"))
     if V04:
         apply_literature()
     if V03A:
@@ -798,6 +813,8 @@ def configure(argv: list[str]) -> None:
                else "_v0_3a") + ("_b" if b else "")
     elif V03:
         TAG = "_v0_3"
+    if GGK_FAULTS:
+        TAG += "_гф"
     elif PRESERVE:
         TAG += "_s"
 

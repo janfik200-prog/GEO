@@ -257,6 +257,12 @@ V06T = False
 #: (`experiments/digitize_faults.py`), — свои каналы О1 в обеих ветках:
 #: К2 близость, К3 плотность, К1 узлы пересечения, К5 доля СЗ-простирания.
 GGK_FAULTS = False
+#: v0.7 (ключ --v0-7, решение руководителя 26.11.2026) — рабочая версия обеих
+#: веток: разломы ГГК-200 добавлены к рабочим. Ветка А = v0.5 + разломы ГГК;
+#: ветка Б = v0.4.б + разломы ГГК (подсвиты, свои коры и дайки, продолжение
+#: диафтореза в Б — тестовые). Устойчивость к выделению разломов:
+#: `experiments/gmo_faults_stability.py`, 12 из 12.
+V07 = False
 GF_CH = ROOT / "data/processed/ggk_faults_channels.parquet"
 CRUST_CH = ROOT / "data/processed/crusts_intrusions_channels.parquet"
 PALEO = "О8 палеорельеф"
@@ -703,8 +709,11 @@ def configure(argv: list[str]) -> None:
     # не наблюдается; пробы по рыхлым отбирают в долинах — совпадение с ними
     # ложное).
     global TAG, CLEAN, VARIANT, PRESERVE, V03, SECTION_HOST, V03A, V03B, V03C, V03D, R_K2, R_K4, R_K7
-    global V04, V05T, V06T, DIAPH_COL, GGK_FAULTS
+    global V04, V05T, V06T, DIAPH_COL, GGK_FAULTS, V07
     argv = list(argv)
+    if "--v0-7" in argv:
+        V07 = True
+        argv += ["--разломы-ггк", "--v0-4" if "--вариант-б" in argv else "--v0-5"]
     GGK_FAULTS = "--разломы-ггк" in argv
     dpf = "--диафторез-поля" in argv
     if dpf:
@@ -813,7 +822,9 @@ def configure(argv: list[str]) -> None:
                else "_v0_3a") + ("_b" if b else "")
     elif V03:
         TAG = "_v0_3"
-    if GGK_FAULTS:
+    if V07:
+        TAG = "_v0_7" + ("_b" if b else "")
+    elif GGK_FAULTS:
         TAG += "_гф"
     elif PRESERVE:
         TAG += "_s"

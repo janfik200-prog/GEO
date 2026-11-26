@@ -59,8 +59,13 @@ OUT_C = ROOT / "data/processed/ggk_faults_channels.parquet"
 MIN_LEN_M, GAP_M, MIN_ON = 1200.0, 200.0, 0.8
 
 
-def main() -> None:
-    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+def main(dark_thr: int = 330, min_len_m: float = MIN_LEN_M, min_on: float = MIN_ON,
+         out_g: Path = OUT_G, out_c: Path = OUT_C) -> None:
+    """Параметры — для проверки устойчивости (`experiments/gmo_faults_stability.py`)."""
+    try:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    except AttributeError:
+        pass
     im = Image.open(TIF)
     t = im.tag_v2
     dx, dy, x0, y0 = t[33550][0], t[33550][1], t[33922][3], t[33922][4]
@@ -69,13 +74,13 @@ def main() -> None:
     k = dy * 111_320 / px_x                               # во сколько растянуть по y
     big = im.convert("RGB").resize((im.width, int(round(im.height * k))), Image.BILINEAR)
     a = np.asarray(big).astype(int)
-    dark = a.sum(axis=2) < 330
+    dark = a.sum(axis=2) < dark_thr
     thick = ndimage.binary_erosion(dark, structure=np.ones((3, 3)))
     thick = ndimage.binary_dilation(thick, structure=np.ones((3, 3)))
     # рамка
     thick[:15, :] = thick[-15:, :] = False
     thick[:, :15] = thick[:, -15:] = False
-    L = int(MIN_LEN_M / px_x)
+    L = int(min_len_m / px_x)
     G = int(GAP_M / px_x)
     segs = probabilistic_hough_line(thick, threshold=10, line_length=L, line_gap=G, rng=7)
     keep = []
@@ -83,7 +88,7 @@ def main() -> None:
         n = int(max(abs(c1 - c0), abs(r1 - r0))) + 1
         cc = np.linspace(c0, c1, n).round().astype(int)
         rr = np.linspace(r0, r1, n).round().astype(int)
-        if thick[rr, cc].mean() < MIN_ON:
+        if thick[rr, cc].mean() < min_on:
             continue
         if abs(r1 - r0) < 2 or abs(c1 - c0) < 2:      # строго по сетке — вероятно, сетка
             continue
@@ -97,7 +102,7 @@ def main() -> None:
                                [g.coords[1][1] - g.coords[0][1] for g in f.geometry])) % 180
     f["азимут"] = az.round(0)
     f["длина_м"] = f.length.round(0)
-    f.to_crs(4326).to_file(OUT_G, driver="GPKG")
+    f.to_crs(4326).to_file(out_g, driver="GPKG")
     print(f"Отрезков Хафа {len(segs)}, на маске {len(keep)}; длина {f.length.sum() / 1000:.0f} км")
     hist = np.histogram((az + 0) % 180, bins=[0, 30, 60, 90, 120, 150, 180], weights=f.length)[0]
     print("Длина по азимутам 0–30–60–90–120–150–180°, %:", (100 * hist / hist.sum()).round(0))
@@ -129,7 +134,7 @@ def main() -> None:
     out["gf_dens"] = lens / 1000 / (np.pi * 4)
     out["gf_nw"] = np.where(lens > 0, lnw / np.maximum(lens, 1), np.nan)
     out["gf_node_dist_m"] = P.distance(gpd.GeoSeries(nodes, crs=SHEET_CRS).union_all()).to_numpy() if nodes else np.nan
-    out.to_parquet(OUT_C, index=False)
+    out.to_parquet(out_c, index=False)
 
     zones = pd.concat([gpd.read_file(ROOT / f"data/Gis-integro/shp_dbf/{n}.shp")
                        for n in ("glub_raz_nw", "glub_r_nw")]).set_crs(SHEET_CRS, allow_override=True).union_all()

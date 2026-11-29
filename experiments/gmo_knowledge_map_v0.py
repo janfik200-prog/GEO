@@ -263,6 +263,11 @@ GGK_FAULTS = False
 #: диафтореза в Б — тестовые). Устойчивость к выделению разломов:
 #: `experiments/gmo_faults_stability.py`, 12 из 12.
 V07 = False
+#: v0.8 (ключ --v0-8, решение руководителя 28.11.2026) — v0.7 плюс К20
+#: палеоподнятие кровли фундамента в звене «мобилизация» (О8, как в v0.3d;
+#: группа «поверхность» Ог1а). Закрывает треть пропуска мобилизации под
+#: растительностью: звено наблюдается на 76 % листа вместо 66 %.
+V08 = False
 GF_CH = ROOT / "data/processed/ggk_faults_channels.parquet"
 CRUST_CH = ROOT / "data/processed/crusts_intrusions_channels.parquet"
 PALEO = "О8 палеорельеф"
@@ -709,8 +714,11 @@ def configure(argv: list[str]) -> None:
     # не наблюдается; пробы по рыхлым отбирают в долинах — совпадение с ними
     # ложное).
     global TAG, CLEAN, VARIANT, PRESERVE, V03, SECTION_HOST, V03A, V03B, V03C, V03D, R_K2, R_K4, R_K7
-    global V04, V05T, V06T, DIAPH_COL, GGK_FAULTS, V07
+    global V04, V05T, V06T, DIAPH_COL, GGK_FAULTS, V07, V08
     argv = list(argv)
+    if "--v0-8" in argv:
+        V08 = True
+        argv.append("--v0-7")
     if "--v0-7" in argv:
         V07 = True
         argv += ["--разломы-ггк", "--v0-4" if "--вариант-б" in argv else "--v0-5"]
@@ -809,6 +817,10 @@ def configure(argv: list[str]) -> None:
         o4["К9а близость к дайке (ГГК-200)"] = [("dyke_dist_m", ("площадь", 0.06))]
         o4["К10а плотность даек (ГГК-200)"] = [("dyke_dens", "↑")]
         LIT_W_OBJ["О6 диафторез"] = 1.0
+    if V08:
+        MODEL["М мобилизация"][PALEO] = {"К20 палеоподнятие кровли фундамента":
+                                         [("basement_resid_m", "↑")]}
+        LIT_W_OBJ[PALEO] = 0.75          # подтверждён только качественно
     if GGK_FAULTS:
         o1 = {l: MODEL[l][FAULT] for l in MODEL if FAULT in MODEL[l]}
         o1["И источник"].setdefault("К2 близость к разломной зоне", []).append(("gf_dist_m", "↓"))
@@ -823,7 +835,7 @@ def configure(argv: list[str]) -> None:
     elif V03:
         TAG = "_v0_3"
     if V07:
-        TAG = "_v0_7" + ("_b" if b else "")
+        TAG = ("_v0_8" if V08 else "_v0_7") + ("_b" if b else "")
     elif GGK_FAULTS:
         TAG += "_гф"
     elif PRESERVE:

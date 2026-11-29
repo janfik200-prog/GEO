@@ -99,10 +99,11 @@ def build(df: pd.DataFrame, argv: list[str], q=None, spread=None, sigma=None,
 
 
 def main() -> None:
-    v07 = "--v0-7" in sys.argv
+    v08 = "--v0-8" in sys.argv
+    v07 = "--v0-7" in sys.argv or v08
     v05 = "--v0-5" in sys.argv
     v04 = "--v0-4" in sys.argv or v05 or v07
-    argv = ["--v0-7" if v07 else "--v0-5" if v05 else "--v0-4" if v04 else "--v0-3c"] + (["--вариант-б"] if "--вариант-б" in sys.argv else [])
+    argv = ["--v0-8" if v08 else "--v0-7" if v07 else "--v0-5" if v05 else "--v0-4" if v04 else "--v0-3c"] + (["--вариант-б"] if "--вариант-б" in sys.argv else [])
     importlib.reload(km).configure(argv)
     df = km.load()
     base = build(df, argv)
@@ -131,7 +132,7 @@ def main() -> None:
     print(f"\nВетка {'Б' if len(argv) > 1 else 'А'}, база {argv[0][2:]} (доля 25 %, спад ×2, сглаживание 2 км, видимость 5 %); "
           f"порог: ρ ≥ {RHO_MIN}, верх ≥ {TOP_MIN:.0%}")
     print(t.to_string(index=False))
-    out = ROOT / f"data/processed/{'v07' if v07 else 'v05' if v05 else 'v04' if v04 else 'v03'}_stability{'_b' if len(argv) > 1 else ''}.csv"
+    out = ROOT / f"data/processed/{'v08' if v08 else 'v07' if v07 else 'v05' if v05 else 'v04' if v04 else 'v03'}_stability{'_b' if len(argv) > 1 else ''}.csv"
     t.to_csv(out, index=False, encoding="utf-8-sig")
     print(f"Таблица: {out}")
 

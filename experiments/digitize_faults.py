@@ -57,10 +57,11 @@ GRID = ROOT / "data/processed/svity_section_grid.parquet"
 OUT_G = ROOT / "data/processed/ggk_faults.gpkg"
 OUT_C = ROOT / "data/processed/ggk_faults_channels.parquet"
 MIN_LEN_M, GAP_M, MIN_ON = 1200.0, 200.0, 0.8
+BASE_GAP_M = 60.0
 
 
 def main(dark_thr: int = 330, min_len_m: float = MIN_LEN_M, min_on: float = MIN_ON,
-         out_g: Path = OUT_G, out_c: Path = OUT_C) -> None:
+         out_g: Path = OUT_G, out_c: Path = OUT_C, clean: bool = True) -> None:
     """Параметры — для проверки устойчивости (`experiments/gmo_faults_stability.py`)."""
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -83,16 +84,39 @@ def main(dark_thr: int = 330, min_len_m: float = MIN_LEN_M, min_on: float = MIN_
     L = int(min_len_m / px_x)
     G = int(GAP_M / px_x)
     segs = probabilistic_hough_line(thick, threshold=10, line_length=L, line_gap=G, rng=7)
-    keep = []
+    # Чистка (29.11.2026, по просмотру наложения на скан): ложные отрезки дают
+    # (1) край тёмно-зелёной заливки кембрия — отрезок идёт по зелёному фону;
+    # (2) штриховка гнейсов фундамента — короткие штрихи одного направления,
+    #     которые Хаф сшивает через промежутки: у такого отрезка длинные
+    #     разрывы на маске. Настоящий разлом сплошной или пунктир с короткими
+    #     разрывами, поэтому в фундаменте (заливка с синим выше красного —
+    #     малиновые тона архея) требуется наибольший разрыв ≤ `BASE_GAP_M`.
+    R, Gc, B = a[..., 0], a[..., 1], a[..., 2]
+    # доля зелёного в полосе ~200 м вокруг отрезка: край заливки кембрия даёт ~0.5
+    green = ndimage.uniform_filter((Gc > R + 5).astype(float), 15)
+    base = ndimage.uniform_filter(((B > Gc + 25) & (R > 180)).astype(float), 25) > 0.4
+    keep, dropped = [], {"кембрий (зелёный фон)": 0, "штриховка фундамента": 0}
     for (c0, r0), (c1, r1) in segs:
         n = int(max(abs(c1 - c0), abs(r1 - r0))) + 1
         cc = np.linspace(c0, c1, n).round().astype(int)
         rr = np.linspace(r0, r1, n).round().astype(int)
-        if thick[rr, cc].mean() < min_on:
+        on = thick[rr, cc]
+        if on.mean() < min_on:
             continue
         if abs(r1 - r0) < 2 or abs(c1 - c0) < 2:      # строго по сетке — вероятно, сетка
             continue
+        if clean:
+            if green[rr, cc].mean() > 0.3:
+                dropped["кембрий (зелёный фон)"] += 1
+                continue
+            if base[rr, cc].mean() > 0.5:
+                off = np.diff(np.r_[0, (~on).astype(int), 0])
+                runs = np.flatnonzero(off == -1) - np.flatnonzero(off == 1)
+                if runs.size and runs.max() * px_x > BASE_GAP_M:
+                    dropped["штриховка фундамента"] += 1
+                    continue
         keep.append(((c0, r0), (c1, r1)))
+    print("Отброшено чисткой:", dropped)
     dyb = dy / k
     lines = [LineString([(x0 + c0 * dx, y0 - r0 * dyb), (x0 + c1 * dx, y0 - r1 * dyb)])
              for (c0, r0), (c1, r1) in keep]

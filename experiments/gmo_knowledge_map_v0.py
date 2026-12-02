@@ -268,7 +268,42 @@ V07 = False
 #: группа «поверхность» Ог1а). Закрывает треть пропуска мобилизации под
 #: растительностью: звено наблюдается на 76 % листа вместо 66 %.
 V08 = False
-GF_CH = ROOT / "data/processed/ggk_faults_channels.parquet"
+#: v0.9 (ключ --v0-9, 30.11.2026, сборка для ветки Б) — v0.8 плюс три
+#: изменения, прошедшие проверки с записанными до расчёта правилами:
+#: * К14 вдоль простирания (`experiments/gmo_k14_variants.py`): дефицит поля
+#:   `pf_mag_up1` против среднего по отрезку 10 км вдоль главного простирания
+#:   магнитного поля (тензор структуры, ~136°), в магнитоактивном блоке, как
+#:   прежде. Полосчатость гнейсов больше не переходит в прогноз (доля СЗ в
+#:   рисунке итога Б 37 → 15 %), устойчив к окну 5/20 км и азимуту ±15°;
+#: * июньское окисное железо (`experiments/gmo_june_iron_test.py`): `s2_iron_ox`
+#:   (К16) там, где летнего значения нет, — июньское b04/b02 по пикселям с
+#:   NDVI < 0.3 (≥ 2 % ячейки), шкала приведена к летней квантилями;
+#:   глинистый и закисные индексы июня не берутся (подпись ветоши,
+#:   `experiments/s2_june_spectra_check.py`);
+#: * ветка Б: разломные зоны ВНИГНИ ⚠ (`dist_tect1/2`) сняты из К2 и из
+#:   сохранности — карта без них та же (ρ 0.986, верх 20 % на 95 %), их
+#:   работу делают свои разломы ГГК-200, линеаменты и кромки полей.
+V09 = False
+V09_ZONES = ("dist_tect1", "dist_tect2")
+#: v0.10 (ключ --v0-10, только ветка Б; состав принят руководителем
+#: 30.11.2026) — v0.9 Б плюс:
+#: * замена слоёв формулы ВНИГНИ ⚠ своими (`experiments/gmo_b_replace_vnigni.py`,
+#:   по одной группе все прошли ρ ≥ 0.9 и верх ≥ 70 %): плотность и узлы
+#:   разломов (свои — разломы ГГК-200 и линеаменты, уже в карте), дайки
+#:   (дайки ГГК-200: К9а, К10а с весами К9, К10), коры (коры PR1-2 ГГК-200,
+#:   К19а), несогласие (своё К7 уже в карте), палеодолины (своего нет —
+#:   слой снят). Фации ВНИГНИ ⚠ остаются (решение руководителя): замена
+#:   подсвитами на пороге правила и перестраивает юг карты;
+#: * недостающие объекты (`experiments/gmo_b_add_objects.py`, все прошли как
+#:   тест): О12 углеродистые алевропелиты — К24 усть-ильинская не глубже
+#:   500 м, вес 0.5; О3 локальное несогласие — К8 несогласие выходов свит,
+#:   вес 0.5; О6 — К13а близость к диафторитам, продолженным по полям, 5–10 км
+#:   (AUC с хлорит-эпидотовой полосой ASTER 0.62).
+V010 = False
+V010_LAYERS = ("dens_tect", "geo2_fault_node", "dist_magm", "dens_magm", "dist_struct",
+               "geo2_contact", "dist_paleo")
+O12_OBJ = "О12 углеродистые алевропелиты (усть-ильинская)"
+GF_CH =ROOT / "data/processed/ggk_faults_channels.parquet"
 CRUST_CH = ROOT / "data/processed/crusts_intrusions_channels.parquet"
 PALEO = "О8 палеорельеф"
 LOCAL_UNC = "О3 локальные несогласия (кандидат)"
@@ -289,7 +324,7 @@ def load() -> pd.DataFrame:
                       "lin_dist_m", "edge_gr_m", "edge_mag_m", "diaph_dist_m", "diaph_trace_dist_m",
                       "fac_coarse",
                       "crust_dist_m", "dyke_dist_m", "dyke_dens",
-                      "gf_dist_m", "gf_dens", "gf_node_dist_m", "gf_nw"})
+                      "gf_dist_m", "gf_dens", "gf_node_dist_m", "gf_nw", "mag_deficit_strike", "ul_in500"})
     if V03A:
         feats = sorted(set(feats) | {"pf_gr_tdr", "pf_mag_tdr"})
     if V03:
@@ -335,6 +370,11 @@ def load() -> pd.DataFrame:
     if V06T:
         df = df.merge(pd.read_parquet(CRUST_CH, columns=["row", "col", "crust_dist_m", "dyke_dist_m",
                                                           "dyke_dens"]), on=["row", "col"], how="left")
+    if V010:
+        df = df.merge(pd.read_parquet(CRUST_CH, columns=["row", "col", "crust_dist_m", "dyke_dist_m",
+                                                          "dyke_dens"]), on=["row", "col"], how="left")
+        df = df.merge(pd.read_parquet(DIAPH_CH), on=["row", "col"], how="left")
+        df = df.merge(pd.read_parquet(SVITY_GRID, columns=["row", "col", "ul_in500"]), on=["row", "col"], how="left")
     if V05T:
         df = df.merge(pd.read_parquet(DIAPH_CH), on=["row", "col"], how="left")
         df = df.merge(pd.read_parquet(FACIES_CH, columns=["row", "col", "fac_coarse"]),
@@ -355,7 +395,27 @@ def load() -> pd.DataFrame:
     for c in df.columns:
         if c.startswith(SPECTRAL) and c != spectral_mask.BARE_COL:
             df.loc[~exposed, c] = np.nan
-    return df[df.svk_cover.fillna(0) >= 0.5].reset_index(drop=True)
+    df = df[df.svk_cover.fillna(0) >= 0.5].reset_index(drop=True)
+    if V09:
+        df = v09_channels(df)
+    return df
+
+
+def v09_channels(df: pd.DataFrame) -> pd.DataFrame:
+    """К14 вдоль простирания и июньское окисное железо (v0.9) — как в проверках."""
+    from experiments.gmo_june_iron_test import june_cells, quantile_map
+    from experiments.gmo_k14_variants import deficit_strike, strike_of, to_grid
+    az = strike_of(to_grid(df, df.pf_mag_up1))
+    df["mag_deficit_strike"] = deficit_strike(df, az, 10, True)
+    h, w = int(df.row.max()) + 1, int(df.col.max()) + 1
+    j = june_cells(h, w, 0.3, 0.02)[df.row, df.col]
+    s = df.s2_iron_ox.to_numpy(dtype=float)
+    both = np.isfinite(j) & np.isfinite(s)
+    jm = quantile_map(j, j[both], s[both])
+    add = np.isnan(s) & np.isfinite(jm)
+    df["s2_iron_ox"] = np.where(add, jm, s)
+    print(f"v0.9: простирание поля {az:.0f}°; июньское железо добавлено в {int(add.sum())} ячеек")
+    return df
 
 
 def edge_distance(df: pd.DataFrame, col: str) -> pd.Series:
@@ -493,7 +553,7 @@ def preservation(df: pd.DataFrame) -> tuple[pd.Series, pd.Series, pd.Series]:
     k28g = (-g.basement_resid_m).where(rif & (g.basement_depth <= MAX_DEPTH_M)).rank(pct=True)
     edge = ([membership(df[c], R_K4) for c in ("edge_gr_m", "edge_mag_m")] if V03A
             else [membership(df[c], "◇") for c in ("pf_gr_tdr", "pf_mag_tdr")])
-    if VARIANT == "Б":
+    if VARIANT == "Б" and not V09:
         edge += [membership(df[c], "↓") for c in ("dist_tect1", "dist_tect2")]
     k28d = pd.concat(edge, axis=1).mean(axis=1).where(rif)
     s = pd.concat([k28g, k28d], axis=1).max(axis=1)
@@ -512,6 +572,30 @@ def preservation(df: pd.DataFrame) -> tuple[pd.Series, pd.Series, pd.Series]:
     print(f"   С: запрет (рифей размыт) {gone.mean():.1%}; К28г наблюдается {k28g.notna().mean():.0%}, "
           f"К28д {k28d.notna().mean():.0%}; ведущий: {lead.value_counts().to_dict()}")
     return s, lead, mult
+
+
+#: Сглаживание оценки звена до свёртки, {звено: σ в ячейках} (тест 30.11.2026,
+#: `experiments/gmo_link_smoothing.py`). Гаусс с учётом пропусков: пропуск
+#: остаётся пропуском, наблюдённые соседи усредняются. По умолчанию — нет.
+LINK_SMOOTH: dict[str, float] = {}
+
+
+def smooth_links(df: pd.DataFrame, sc: pd.DataFrame) -> pd.DataFrame:
+    if not LINK_SMOOTH:
+        return sc
+    from scipy.ndimage import gaussian_filter
+    nrow, ncol = int(df.row.max()) + 1, int(df.col.max()) + 1
+    sc = sc.copy()
+    for link, sigma in LINK_SMOOTH.items():
+        if link not in sc or not sigma:
+            continue
+        a = np.full((nrow, ncol), np.nan)
+        a[df.row, df.col] = sc[link].to_numpy()
+        ok = np.isfinite(a)
+        w = gaussian_filter(ok.astype(float), sigma)
+        s = gaussian_filter(np.where(ok, a, 0.0), sigma) / np.maximum(w, 1e-9)
+        sc[link] = pd.Series(s[df.row, df.col], index=sc.index).where(sc[link].notna())
+    return sc
 
 
 def build(df: pd.DataFrame) -> pd.DataFrame:
@@ -535,6 +619,7 @@ def build(df: pd.DataFrame) -> pd.DataFrame:
             for obj in groups[gname]:
                 skip.setdefault(obj, set()).update(set(links) - {keep})
         sc, parts = link_scores(df, skip_fault=skip.get(FAULT, set()), skip=skip)
+        sc = smooth_links(df, sc)
         tot, conf = soft_and(sc)
         names = dict(zip(opts, combo))
         cand = sc.add_prefix("звено ").assign(итог=tot, уверенность=conf,
@@ -714,8 +799,16 @@ def configure(argv: list[str]) -> None:
     # не наблюдается; пробы по рыхлым отбирают в долинах — совпадение с ними
     # ложное).
     global TAG, CLEAN, VARIANT, PRESERVE, V03, SECTION_HOST, V03A, V03B, V03C, V03D, R_K2, R_K4, R_K7
-    global V04, V05T, V06T, DIAPH_COL, GGK_FAULTS, V07, V08
+    global V04, V05T, V06T, DIAPH_COL, GGK_FAULTS, V07, V08, V09, V010
     argv = list(argv)
+    if "--v0-10" in argv:
+        if "--вариант-б" not in argv:
+            raise SystemExit("v0.10 собрана только для ветки Б: добавьте --вариант-б")
+        V010 = True
+        argv.append("--v0-9")
+    if "--v0-9" in argv:
+        V09 = True
+        argv.append("--v0-8")
     if "--v0-8" in argv:
         V08 = True
         argv.append("--v0-7")
@@ -799,7 +892,9 @@ def configure(argv: list[str]) -> None:
             MODEL[link][EDGE] = {"К4 разломные границы в полях": list(k4)}
     if b:
         for (link, obj, crit), fl in FORMULA.items():
-            MODEL[link].setdefault(obj, {}).setdefault(crit, []).extend(fl)
+            fl = [(f, h) for f, h in fl if not (V09 and f in V09_ZONES) and not (V010 and f in V010_LAYERS)]
+            if fl:
+                MODEL[link].setdefault(obj, {}).setdefault(crit, []).extend(fl)
     if V05T:
         MODEL["И источник"].setdefault("О6 диафторез", {})[
             "К13а близость к зоне диафтореза"] = [(DIAPH_COL, ("радиус", 5000.0, 10000.0))]
@@ -821,6 +916,10 @@ def configure(argv: list[str]) -> None:
         MODEL["М мобилизация"][PALEO] = {"К20 палеоподнятие кровли фундамента":
                                          [("basement_resid_m", "↑")]}
         LIT_W_OBJ[PALEO] = 0.75          # подтверждён только качественно
+    if V09:
+        o7 = MODEL["М мобилизация"]["О7 реактивация и выщелачивание"]
+        o7.pop("К14 магнитный дефицит в блоке", None)
+        o7["К14 магнитный дефицит вдоль простирания"] = [("mag_deficit_strike", "↓")]
     if GGK_FAULTS:
         o1 = {l: MODEL[l][FAULT] for l in MODEL if FAULT in MODEL[l]}
         o1["И источник"].setdefault("К2 близость к разломной зоне", []).append(("gf_dist_m", "↓"))
@@ -829,13 +928,54 @@ def configure(argv: list[str]) -> None:
         o1["Н место накопления"].setdefault("К1 узлы пересечения", []).append(("gf_node_dist_m", "↓"))
     if V04:
         apply_literature()
+    # Сглаживание всех четырёх звеньев σ = 1 ячейка (0.5 км) до свёртки — рабочее
+    # в v0.10 Б (решение руководителя 30.11.2026; `experiments/gmo_link_smoothing.py`:
+    # с несглаженной ρ 0.924, верх 84 %; к σ 0.25/0.75 км устойчиво; 12 из 12
+    # настроек; пятен в верхних 20 % 287 → 61). Ключ --без-сглаживания — прежняя.
+    if (V010 and "--без-сглаживания" not in argv) or "--сглаживание-звеньев" in argv:
+        LINK_SMOOTH.clear()
+        LINK_SMOOTH.update({l: 1.0 for l in ("И источник", "М мобилизация", "П путь", "Н место накопления")})
+    if V010:
+        o4 = MODEL["И источник"].setdefault("О4 интрузии", {})
+        # К9а — доля площади по дайкам, а не по гранитам (решение руководителя
+        # 01.12.2026): Kreuzer и др., 2025, Minerals 15(12):1255, табл. 4 —
+        # орогенное золото Йилгарна, 1773 объекта, близость к долеритовым дайкам
+        # 52 % объектов на 48 % площади (Nd 1.08); связь слабая — вес 0.5.
+        # Прежняя доля 0.06 (граниты Восточного Куньлуня) к дайкам не относилась.
+        o4["К9а близость к дайке (ГГК-200)"] = [("dyke_dist_m", ("площадь", 0.48))]
+        o4["К10а плотность даек (ГГК-200)"] = [("dyke_dens", "↑")]
+        W_CRIT.update({"К9а": 0.5, "К10а": W_CRIT.get("К10", 1.0)})
+        MODEL["Н место накопления"].setdefault("О10 коры выветривания", {})[
+            "К19а близость к коре PR1-2"] = [("crust_dist_m", "↓")]
+        MODEL["Н место накопления"][O12_OBJ] = {"К24 углеродистые алевропелиты III.7": [("ul_in500", "доля")]}
+        MODEL["Н место накопления"][LOCAL_UNC] = {"К8 несогласное залегание выходов свит": [("discord_m", "↑")]}
+        # Черные сланцы (О12) — главная обстановка накопления, грубообломочные
+        # фации (О13) — второстепенная: решение руководителя 01.12.2026,
+        # ВНИГНИ согласны. Было О12 0.5, О13 1.0; К24 и К25 почти обратны по
+        # площади (ρ −0.74, `experiments/gmo_k24_k25_overlay.py`). Литература
+        # по другому типу (Agterberg 1990, 3 из 68 объектов на 15 % площади)
+        # против — экспертное решение для этой модели важнее аналога.
+        W_OBJ.update({O12_OBJ: 1.0, LOCAL_UNC: 0.5, "О13 грубообломочные фации": 0.75})
+        # Ключ --статья: карта для статьи в «Геоинформатику» (решение руководителя
+        # 02.12.2026) — прежние веса О12 0.5 и О13 1.0, т. е. ранги по процедуре
+        # статьи (у К24 статистика аналога отрицательная → «противоречиво» 0.5).
+        if "--статья" in argv:
+            W_OBJ.update({O12_OBJ: 0.5, "О13 грубообломочные фации": 1.0})
+        MODEL["И источник"].setdefault("О6 диафторез", {})[
+            "К13а близость к зоне диафтореза"] = [("diaph_trace_dist_m", ("радиус", 5000.0, 10000.0))]
     if V03A:
         TAG = ("_v0_6_тест" if V06T else "_v0_5_dpf" if V05T and dpf else "_v0_5" if V05T else "_v0_4" if V04 else "_v0_3d" if V03D else "_v0_3c" if V03C else "_v0_3b" if V03B
                else "_v0_3a") + ("_b" if b else "")
     elif V03:
         TAG = "_v0_3"
     if V07:
-        TAG = ("_v0_8" if V08 else "_v0_7") + ("_b" if b else "")
+        TAG = ("_v0_10" if V010 else "_v0_9" if V09 else "_v0_8" if V08 else "_v0_7") + ("_b" if b else "")
+        if LINK_SMOOTH and not V010:
+            TAG += "_сгл"
+        elif V010 and not LINK_SMOOTH:
+            TAG += "_без_сгл"
+        if V010 and "--статья" in argv:
+            TAG += "_статья"
     elif GGK_FAULTS:
         TAG += "_гф"
     elif PRESERVE:

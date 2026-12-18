@@ -1,7 +1,7 @@
 # MEAS1 — итог (11.11.2026): шум главной меры S, Утсйоки
 
 Объявление `audit/MEAS1_DECLARATION.md` (+ поправки 1–3). Код
-`experiments/openlin_meas1.py`, лог `outputs/fam/_meas1.log`, таблица
+`experiments/openlin_meas1.py`, лог `outputs/fam/_логи/_meas1.log`, таблица
 `outputs/fam/meas1.csv`. Описательно, `MEAS1_N_TESTS` = 0. Контроль входа пройден
 (S 0,0710 / 0,1099 / 0,1328 — как опубликовано).
 

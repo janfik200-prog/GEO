@@ -1,7 +1,7 @@
 # CAND3 — итог (Утсйоки, 19.11.2026)
 
 Объявление `audit/CAND3_DECLARATION.md` (+ поправка 1 registrar), код `experiments/openlin_cand3.py`
-(sha 4c24c8a2…; CAND2 c268c121…, CAND1 723d9742…), лог `outputs/fam/_cand3_utsjoki.log`, пул
+(sha 4c24c8a2…; CAND2 c268c121…, CAND1 723d9742…), лог `outputs/fam/_логи/_cand3_utsjoki.log`, пул
 `outputs/fam/cand3_utsjoki.npz`, окна `outputs/fam/cand3_utsjoki/`, охотник `outputs/fam/cand3_utsjoki/artifacts/`.
 
 **Вердикт: ПРИНЯТО** (аудитор: нарушений нет).
@@ -32,7 +32,7 @@
 3,8 п. п.; (5) Анабар — только описание, приёмка на Утсйоки основанием для него не служит. Проверка (г1) — только
 взятых линий.
 
-## Анабар (цель, описание; лог `outputs/fam/_cand3_anabar.log`, окна `outputs/fam/cand3_anabar/`, охотник `outputs/fam/cand3_anabar/artifacts/`)
+## Анабар (цель, описание; лог `outputs/fam/_логи/_cand3_anabar.log`, окна `outputs/fam/cand3_anabar/`, охотник `outputs/fam/cand3_anabar/artifacts/`)
 Тот же код (sha e8c83765… — добавлен вывод окон в `anabar()`, ветка Утсйоки не менялась). 11 256 линий, 8449 км
 (1,28 км/км²): перепад 46 % км, светлая 19, тёмная 16, гребень 13, ложбина 7; (г1) 0; дубли в другом канале
 1–12 %; (б) пул 6,8 % ≤ 7,3 %; LINB6 в 127 м — 63,6 %.

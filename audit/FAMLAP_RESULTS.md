@@ -1,7 +1,7 @@
 # FAMLAP — итог разового контроля на Лапландии (11.11.2026)
 
 Объявление: `audit/FAMLAP_DECLARATION.md` (+ поправки 1, 2). Лог:
-`outputs/fam/_famlap.log`, таблица `outputs/fam/famlap.csv`, код — sha256
+`outputs/fam/_логи/_famlap.log`, таблица `outputs/fam/famlap.csv`, код — sha256
 5fa43a49… (`audit/backup_famlap/openlin_fam.py`). Прогон один, 14:55–14:58.
 Аудит `openlin-auditor`: Т1, Т2 и решение — **принять с оговорками**.
 

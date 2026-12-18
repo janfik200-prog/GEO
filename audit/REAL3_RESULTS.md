@@ -1,6 +1,6 @@
 # REAL3 — итог (16.11.2026)
 
-Объявление `audit/REAL3_DECLARATION.md`, код `experiments/openlin_real3.py`, лог `outputs/fam/_real3.log`.
+Объявление `audit/REAL3_DECLARATION.md`, код `experiments/openlin_real3.py`, лог `outputs/fam/_логи/_real3.log`.
 Аудит `openlin-auditor`: все объявленные условия выполнены. Описательно, `REAL3_N_TESTS` = 0.
 
 ## Условия приёмки

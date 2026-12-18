@@ -1,0 +1,4 @@
+﻿site,area_km2,water_share,forest_NDVI_gt_0.35,slope_median_deg_ArcticDEM,winter_scenes,winter_dates,sun_elev_min,sun_elev_max,sun_azimuth_median,summer_scenes_ok,S1_scenes,halfB_single_scene_share,status,water_source
+anabar,6622,0.0016,0.3178,1.79,12,20190222..20251021,7.7,9.6,183.9,,,0.772,"exploratory, не причинный вывод",гидросеть заказчика (в архив не входит)
+lapland,6619,0.1283,0.7214,4.2,12,20191105..20241029,6.3,10.1,177.8,14.0,108.0,0.774,"exploratory, не причинный вывод",OSM
+finland65,6621,0.0495,0.8545,2.67,12,20190202..20251114,5.8,8.8,177.6,28.0,84.0,0.795,"exploratory, не причинный вывод",OSM

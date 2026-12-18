@@ -1,7 +1,7 @@
 # CAND2 — итог (Утсйоки, 19.11.2026)
 
 Объявление `audit/CAND2_DECLARATION.md` (поправки 1, 2), код `experiments/openlin_cand2.py` (sha c268c121…;
-CAND1 723d9742… не менялся), лог `outputs/fam/_cand2_utsjoki.log`, пул `outputs/fam/cand2_utsjoki.npz`,
+CAND1 723d9742… не менялся), лог `outputs/fam/_логи/_cand2_utsjoki.log`, пул `outputs/fam/cand2_utsjoki.npz`,
 окна `outputs/fam/cand2_utsjoki/`, охотник `outputs/fam/cand2_utsjoki/artifacts/`.
 
 **Вердикт: НЕ ПРИНЯТО** — (в2) 66,3 % [64,3…68,3] < 68,0 %. Аудитор: нарушений нет; 100 повторов с другим

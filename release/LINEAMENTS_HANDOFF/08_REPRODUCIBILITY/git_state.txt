@@ -1,0 +1,64 @@
+снято 2026-10-31T14:50:23+00:00
+
+$ git rev-parse --abbrev-ref HEAD
+lineaments
+
+$ git log -5 --oneline
+25cb5df Ветка линеаментов: слой по рельефу, презентации и документ для геофизиков, перенос на другой компьютер
+85e6722 Ветка линеаментов: «цепочки» без мостиков через кулисы и закрытые попытки
+2783b0d Ветка линеаментов: src/openlin_features.py
+f56e6e8 Ветка линеаментов: презентации и тексты докладов
+8313bb9 Ветка линеаментов: отчёты заказчику
+
+$ git status --short
+ M experiments/OPENLIN_RULES.md
+ M experiments/openlin_probe.py
+ M experiments/openlin_winter.py
+ M experiments/openlin_zone_lines.py
+ M experiments/openlin_zone_lines_v3.py
+?? LINEAMENTS_HANDOFF_28OCT2026.zip
+?? _D0_A2_D0_97_D0_BB_D0_B8_D0_BD_D0_B5_D0_B0_D0_BC_D0_B5_D0_BD_D1.docx
+?? audit/
+?? experiments/openlin_ablation.py
+?? experiments/openlin_article_figures.py
+?? experiments/openlin_artifact_audit.py
+?? experiments/openlin_auto_reference.py
+?? experiments/openlin_baselines.py
+?? experiments/openlin_d09_audit.py
+?? experiments/openlin_dem_lines.py
+?? experiments/openlin_dem_probe.py
+?? experiments/openlin_export_vectors.py
+?? experiments/openlin_gtk_null.py
+?? experiments/openlin_k1_figures.py
+?? experiments/openlin_kora_xai.py
+?? experiments/openlin_null_diag.py
+?? experiments/openlin_pick_site.py
+?? experiments/openlin_release_baselines.py
+?? experiments/openlin_release_figures.py
+?? experiments/openlin_release_nulls.py
+?? experiments/openlin_release_pack.py
+?? experiments/openlin_transfer_check.py
+?? experiments/openlin_transfer_report.py
+?? lineament_TZ_v3_complete.zip
+?? lineament_executor_package.zip
+?? lineaments_research_scripts_2026(1).zip
+?? release/
+?? tests/test_nms_orientation.py
+?? Выделение_линеаментов_что_сделано_и_куда_двигать_статью.docx
+?? КОНТЕКСТ_ДЛЯ_ИИ.md
+?? Статья_ИПУЗ_2026_линеаменты_REVISED_v19.docx
+?? Статья_ИПУЗ_2026_линеаменты_v20.docx
+?? Статья_ИПУЗ_2026_линеаменты_v21.docx
+?? Статья_ИПУЗ_2026_линеаменты_v22.docx
+?? Статья_ИПУЗ_2026_линеаменты_v24_для_подачи.docx
+?? Статья_ИПУЗ_2026_линеаменты_v25.docx
+?? Статья_ИПУЗ_2026_линеаменты_v26.docx
+?? ЧТО_ПРОБОВАЛИ_И_СДЕЛАЛИ.md
+
+$ git diff --stat
+ experiments/OPENLIN_RULES.md         |  43 +++++++++---
+ experiments/openlin_probe.py         |  35 ++++++++--
+ experiments/openlin_winter.py        |   5 +-
+ experiments/openlin_zone_lines.py    |  22 +++++++
+ experiments/openlin_zone_lines_v3.py | 123 ++++++++++++++++++++++++++++++++---
+ 5 files changed, 206 insertions(+), 22 deletions(-)

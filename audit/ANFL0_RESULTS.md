@@ -1,7 +1,7 @@
 # ANFL0 — итог (19.11.2026): цепочка работает; учитель GTK (временно)
 
 Объявление `audit/ANFL0_DECLARATION.md` (+ поправка 1), код `experiments/openlin_anfl.py` (sha 1cf3a723…),
-лог `outputs/fam/_anfl0.log`, выходы `outputs/fam/anfl0_{utsjoki,anabar}.{npz,gpkg}`, `anfl0_итог.json`, окна
+лог `outputs/fam/_логи/_anfl0.log`, выходы `outputs/fam/anfl0_{utsjoki,anabar}.{npz,gpkg}`, `anfl0_итог.json`, окна
 `outputs/fam/anfl0_*/`, охотник `outputs/fam/anfl0_anabar/artifacts/hunt_anfl.log`. Критериев нет
 (`ANFL0_N_TESTS` = 0).
 

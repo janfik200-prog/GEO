@@ -1,7 +1,7 @@
 # LINB2 — итог (11.11.2026): линии Анфисы с отбором по средней вероятности, Утсйоки
 
 Объявление `audit/LINB2_DECLARATION.md` (+ поправка 1). Лог
-`outputs/fam/_linb2_utsjoki.log`, таблица `outputs/fam/linb2_utsjoki.csv`, набор
+`outputs/fam/_логи/_linb2_utsjoki.log`, таблица `outputs/fam/linb2_utsjoki.csv`, набор
 `outputs/metrics/openlin_zone_lines_utsjoki_v3_анфиса2.npz`. Разбор LINB1 —
 `experiments/openlin_linb_diag.py` (перенесён по аудиту).
 Аудит: принять с оговорками. Охотник за артефактами: вывод не меняется.

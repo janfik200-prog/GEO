@@ -1,7 +1,7 @@
 # ANFL0b — итог (19.11.2026); учитель GTK (временно)
 
 Объявление `audit/ANFL0B_DECLARATION.md` (поправки 1, 2), код `experiments/openlin_anfl0b.py` + `openlin_anfl.py`
-(1cf3a723…, не менялся), лог `outputs/fam/_anfl0b.log`, `anfl0b_итог.json`, npz/gpkg, окна `outputs/fam/anfl0b_*/`,
+(1cf3a723…, не менялся), лог `outputs/fam/_логи/_anfl0b.log`, `anfl0b_итог.json`, npz/gpkg, окна `outputs/fam/anfl0b_*/`,
 охотник `outputs/fam/anfl0b_anabar/artifacts/hunt_anfl0b.log`. `ANFL0B_N_TESTS` = 0. Аудитор: код соответствует
 объявлению и поправкам, нарушений нет.
 

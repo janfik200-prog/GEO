@@ -462,7 +462,7 @@ def windows(log):
                 axs[1].imshow(sc[sl], cmap="magma", alpha=0.55, extent=ext, vmin=0, vmax=1)
                 axs[1].set_title("карта «линия»", fontsize=14)
                 axs[2].imshow(zs[sl], cmap="viridis", alpha=0.5, extent=ext, vmin=0, vmax=1)
-                axs[2].contour(Z[sl], levels=[0.5], colors="cyan", extent=(0, win_km, 0, win_km), origin="upper")
+                axs[2].contour(Z[sl], levels=[0.5], colors="cyan", extent=(0, win_km, win_km, 0), origin="upper")
                 axs[2].set_title("карта «зона» (контур — зоны выше порога)", fontsize=14)
                 rr, cc = np.nonzero(L[sl])
                 axs[3].plot(cc * RES_IN / 1000, rr * RES_IN / 1000, ".", ms=1.6, color="red")

@@ -1,0 +1,16 @@
+Команды сборки релиза, 27–28.10.2026 (корень C:\projects\GEO, venv Python 3.12.10, PYTHONIOENCODING=utf-8).
+Ни одна не меняет тракт, пороги и исходные линии.
+
+27.10  python -m experiments.openlin_d09_audit --site anabar        -> outputs/metrics/_d09_audit_anabar.log
+27.10  python -m experiments.openlin_d09_audit --site lapland       -> outputs/metrics/_d09_audit_lapland.log
+28.10  python -m experiments.openlin_export_vectors --site finland65   (только Finland65; Анабар и Лапландия не тронуты)
+28.10  python -m experiments.openlin_release_baselines --site anabar   -> outputs/metrics/_release_baselines_anabar.log
+28.10  python -m experiments.openlin_release_baselines --site lapland  -> outputs/metrics/_release_baselines_lapland.log
+28.10  python -m experiments.openlin_release_nulls
+28.10  python -m experiments.openlin_release_figures
+28.10  python -m experiments.openlin_release_pack tables
+28.10  python -m experiments.openlin_release_pack check     -> 58 VERIFIED, проблем 0 из 62
+28.10  python -m experiments.md_to_docx release/manuscript/ARTICLE_IPUZ_FINAL.md
+28.10  python -m experiments.md_to_docx release/report/FULL_RESEARCH_REPORT.md
+28.10  python -m pytest tests/ -q --deselect <старый тест S2>  -> release/pytest_28oct.txt
+28.10  python -m experiments.openlin_release_pack pack      -> LINEAMENTS_HANDOFF_28OCT2026.zip

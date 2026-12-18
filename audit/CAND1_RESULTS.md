@@ -1,7 +1,7 @@
 # CAND1 — итог (Утсйоки, 19.11.2026)
 
 Объявление `audit/CAND1_DECLARATION.md` (поправки 1, 2), код `experiments/openlin_cand1.py` (sha 723d9742…),
-лог `outputs/fam/_cand1_utsjoki.log`, пул `outputs/fam/cand1_utsjoki.npz`, окна `outputs/fam/cand1_utsjoki/`.
+лог `outputs/fam/_логи/_cand1_utsjoki.log`, пул `outputs/fam/cand1_utsjoki.npz`, окна `outputs/fam/cand1_utsjoki/`.
 
 **Вердикт: НЕ ПРИНЯТО** — (в2) 59,8 % [57,6…61,4] < 68,0 % при равной длине 6826 км. Аудитор: нарушений и
 ошибок кода нет, вердикт устойчив (при подгонке по объединению ячеек 61,1 %; 68 % пул набирает лишь при ~10 000 км).

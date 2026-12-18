@@ -1,7 +1,7 @@
 # LINB5 / LINB6 — итог на Утсйоки (16.11.2026)
 
 Объявления `audit/LINB5_DECLARATION.md`, `audit/LINB6_DECLARATION.md`; код `experiments/openlin_linb5.py`,
-`openlin_linb6.py`; логи `outputs/fam/_linb5_utsjoki.log`, `_linb6_utsjoki.log`; окна `outputs/fam/linb5_utsjoki/`,
+`openlin_linb6.py`; логи `outputs/fam/_логи/_linb5_utsjoki.log`, `_linb6_utsjoki.log`; окна `outputs/fam/linb5_utsjoki/`,
 `linb6_utsjoki/`. Аудит `openlin-auditor`. Счётчики 0.
 
 | условие | LINB5 | LINB6 | порог |

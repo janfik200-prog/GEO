@@ -1,7 +1,7 @@
 # LINB1 — итог (11.11.2026): линии из карты Анфисы (вариант Б), Утсйоки
 
 Объявление `audit/LINB1_DECLARATION.md` (+ поправка 1). Лог
-`outputs/fam/_linb1_utsjoki.log`, таблица `outputs/fam/linb1_utsjoki.csv`,
+`outputs/fam/_логи/_linb1_utsjoki.log`, таблица `outputs/fam/linb1_utsjoki.csv`,
 глазом `outputs/fam/linb1_глаз.png`. Аудит `openlin-auditor`: принять с
 оговорками; вывод справедлив.
 

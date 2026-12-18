@@ -1,7 +1,7 @@
 # LEN1 — итог (16.11.2026)
 
 Объявление `audit/LEN1_DECLARATION.md` (поправки 1–2), код `experiments/openlin_len1.py`, логи
-`outputs/fam/_len1_utsjoki.log`, `_len1_lapland_lines.log`, `_len1_lapland.log`; охотник
+`outputs/fam/_логи/_len1_utsjoki.log`, `_len1_lapland_lines.log`, `_len1_lapland.log`; охотник
 `outputs/fam/len1_lapland_artifacts/hunt.log`. Аудит `openlin-auditor`: нарушений нет. `LEN1_N_TESTS` = 0.
 
 ## Утсйоки (настройка): L* = 620 м
